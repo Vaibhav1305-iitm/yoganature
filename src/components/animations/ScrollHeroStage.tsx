@@ -77,7 +77,7 @@ export function ScrollHeroStage() {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    setCardsInteractive(latest >= 0.56);
+    setCardsInteractive(latest >= 0.66);
   });
 
   // Mouse-driven parallax (techfest.org style)
@@ -93,30 +93,28 @@ export function ScrollHeroStage() {
   const foreX = useTransform(smoothX, [-0.5, 0.5], [22, -22]);
   const foreY = useTransform(smoothY, [-0.5, 0.5], [14, -14]);
 
-  // Scroll-choreographed phases (iitmbs.org + techfest.org hybrid)
-  const titleScale = useTransform(scrollYProgress, [0, 0.28], [1, 0.58]);
-  const titleY = useTransform(scrollYProgress, [0, 0.28], ["0vh", "-26vh"]);
-  const titleOpacity = useTransform(scrollYProgress, [0, 0.55, 0.68], [1, 1, 0.12]);
-  const scrollCueOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
-  const blurVeilOpacity = useTransform(scrollYProgress, [0, 0.22], [0.75, 0]);
-
-  const diyaOpacity = useTransform(scrollYProgress, [0, 0.26, 0.45], [1, 0.8, 0.08]);
-  const diyaScale = useTransform(scrollYProgress, [0, 0.35], [1, 1.3]);
+  // Strict non-overlapping scroll phases (0.00–0.24 -> 0.28–0.60 -> 0.64–1.00)
+  // Phase 1: Hero Diya + Title (completely gone by 0.24)
+  const phase1Opacity = useTransform(scrollYProgress, [0, 0.12, 0.24], [1, 1, 0]);
+  const phase1Scale = useTransform(scrollYProgress, [0, 0.24], [1, 0.82]);
+  const phase1Y = useTransform(scrollYProgress, [0, 0.24], [0, -64]);
+  const scrollCueOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
+  const blurVeilOpacity = useTransform(scrollYProgress, [0, 0.18], [0.75, 0]);
 
   const mountainScale = useTransform(scrollYProgress, [0, 0.55, 1], [1, 1.14, 1.24]);
   const mountainOpacity = useTransform(scrollYProgress, [0, 0.65, 1], [0.85, 0.6, 0.35]);
 
-  // Masked 4-line tagline (Phase 2)
-  const taglineOpacity = useTransform(scrollYProgress, [0.16, 0.28, 0.52, 0.64], [0, 1, 1, 0]);
-  const taglineY = useTransform(scrollYProgress, [0.16, 0.28, 0.64], [36, 0, -40]);
-  const line1Y = useTransform(scrollYProgress, [0.18, 0.3], ["100%", "0%"]);
-  const line2Y = useTransform(scrollYProgress, [0.22, 0.34], ["100%", "0%"]);
-  const line3Y = useTransform(scrollYProgress, [0.26, 0.38], ["100%", "0%"]);
-  const line4Y = useTransform(scrollYProgress, [0.3, 0.42], ["100%", "0%"]);
+  // Phase 2: Masked 4-line tagline (visible strictly between 0.28 and 0.60)
+  const taglineOpacity = useTransform(scrollYProgress, [0.26, 0.34, 0.52, 0.6], [0, 1, 1, 0]);
+  const taglineY = useTransform(scrollYProgress, [0.26, 0.34, 0.52, 0.6], [40, 0, 0, -40]);
+  const line1Y = useTransform(scrollYProgress, [0.28, 0.36], ["100%", "0%"]);
+  const line2Y = useTransform(scrollYProgress, [0.31, 0.39], ["100%", "0%"]);
+  const line3Y = useTransform(scrollYProgress, [0.34, 0.42], ["100%", "0%"]);
+  const line4Y = useTransform(scrollYProgress, [0.37, 0.45], ["100%", "0%"]);
 
-  // Phase 3: 3D glass cards & stats reveal
-  const cardsOpacity = useTransform(scrollYProgress, [0.56, 0.72], [0, 1]);
-  const cardsY = useTransform(scrollYProgress, [0.56, 0.74], [60, 0]);
+  // Phase 3: 3D glass cards & stats reveal (starts strictly after Phase 2 ends at 0.64)
+  const cardsOpacity = useTransform(scrollYProgress, [0.64, 0.78], [0, 1]);
+  const cardsY = useTransform(scrollYProgress, [0.64, 0.8], [56, 0]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (prefersReduced) return;
@@ -228,8 +226,13 @@ export function ScrollHeroStage() {
             </motion.div>
           )}
 
-          {/* PHASE 1 LAYER (Absolutely centered so Phase 3 never pushes it off-screen) */}
-          <div
+          {/* PHASE 1 LAYER (Fades out completely before Phase 2 enters) */}
+          <motion.div
+            style={
+              prefersReduced
+                ? undefined
+                : { opacity: phase1Opacity, scale: phase1Scale, y: phase1Y }
+            }
             className={
               prefersReduced
                 ? "relative z-20 flex flex-col items-center text-center"
@@ -237,31 +240,21 @@ export function ScrollHeroStage() {
             }
           >
             <motion.div
-              style={
-                prefersReduced
-                  ? undefined
-                  : { x: foreX, y: foreY, opacity: diyaOpacity, scale: diyaScale }
-              }
+              style={prefersReduced ? undefined : { x: foreX, y: foreY }}
               className="mb-3"
             >
               <AnimatedDiya size="lg" />
             </motion.div>
 
-            <motion.div
-              style={
-                prefersReduced
-                  ? undefined
-                  : { scale: titleScale, y: titleY, opacity: titleOpacity }
-              }
-            >
+            <div>
               <p className="mb-2 font-mono text-xs tracking-[0.35em] text-amber-300/90 uppercase">
                 Holistic Living • Since 2003
               </p>
               <h1 className="font-serif text-4xl font-semibold tracking-[0.14em] text-amber-50 sm:text-6xl md:text-7xl">
                 YOGANATURE
               </h1>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
 
           {/* Scroll-to-Explore Bobbing Indicator */}
           {!prefersReduced && (

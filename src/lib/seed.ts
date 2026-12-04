@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { COURSES, GALLERY_ITEMS, PRODUCTS } from "./showcase-data";
+import { COVER_PRESETS } from "./cover-presets";
 
 export interface SeedArticle {
   sno: number;
@@ -532,5 +534,300 @@ export function seedDatabase(db: DatabaseSync) {
     for (const g of SEED_GUESTBOOK) {
       insertGuest.run(g.name, g.email, g.comment, g.createdAt);
     }
+  }
+
+  seedAcademyAndMedia(db);
+}
+
+function slugifyCourse(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function seedAcademyAndMedia(db: DatabaseSync) {
+  const now = new Date().toISOString();
+
+  // 1. Seed Instructors
+  const instCount = db.prepare("SELECT COUNT(*) as count FROM instructors").get() as
+    | { count: number }
+    | undefined;
+  if (!instCount || instCount.count === 0) {
+    const insertInst = db.prepare(`
+      INSERT INTO instructors (name, role, bio, email, avatar_url, is_active, created_at)
+      VALUES (?, ?, ?, ?, '', 1, ?)
+    `);
+    insertInst.run(
+      "Sachin Sharma",
+      "Yoga & Panchakarma Lead",
+      "Senior practitioner teaching classical Patanjali Yoga, Pranayama, and Panchakarma bodywork.",
+      "sachin@yoganature.net",
+      now
+    );
+    insertInst.run(
+      "Dr. Kavita Joshi",
+      "Ayurvedic Physician (BAMS)",
+      "Specializes in Tridosha Prakriti assessment, Ayurvedic dietetics, and herbal medicine.",
+      "kavita@yoganature.net",
+      now
+    );
+    insertInst.run(
+      "Erika Verma",
+      "Naturopathy & Sattvic Culinary",
+      "Guides nature cure hydrotherapy, mud therapy, and mindful Indian sattvic cooking.",
+      "erika@yoganature.net",
+      now
+    );
+    insertInst.run(
+      "Dr. R. Deshmukh",
+      "Preventive Care Advisor",
+      "Focuses on lifestyle modification, stress recovery, and integrative wellness research.",
+      "deshmukh@yoganature.net",
+      now
+    );
+  }
+
+  // 2. Seed 21 Courses + Initial Curriculum & Batches
+  const courseCount = db.prepare("SELECT COUNT(*) as count FROM courses").get() as
+    | { count: number }
+    | undefined;
+
+  if (!courseCount || courseCount.count === 0) {
+    const instructorRows = db
+      .prepare("SELECT id, name FROM instructors ORDER BY id ASC")
+      .all() as Array<{ id: number; name: string }>;
+    const byCatInstructor = (cat: string): number | null => {
+      if (cat === "Ayurveda & Diet") return instructorRows[1]?.id ?? instructorRows[0]?.id ?? null;
+      if (cat === "Bodywork & Cure") return instructorRows[2]?.id ?? instructorRows[0]?.id ?? null;
+      if (cat === "Lifestyle & Arts") return instructorRows[3]?.id ?? instructorRows[0]?.id ?? null;
+      return instructorRows[0]?.id ?? null;
+    };
+    const presetForCat = (cat: string): { url: string; tone: string } => {
+      if (cat === "Ayurveda & Diet") return { url: COVER_PRESETS[1].url, tone: COVER_PRESETS[1].tone };
+      if (cat === "Bodywork & Cure") return { url: COVER_PRESETS[2].url, tone: COVER_PRESETS[2].tone };
+      if (cat === "Lifestyle & Arts") return { url: COVER_PRESETS[3].url, tone: COVER_PRESETS[3].tone };
+      return { url: COVER_PRESETS[0].url, tone: COVER_PRESETS[0].tone };
+    };
+
+    const insertCourse = db.prepare(`
+      INSERT INTO courses (
+        course_number, slug, title, category, level, delivery_mode, duration_weeks, total_hours,
+        fee_amount, currency, certificate_included, max_seats, image_url, thumb_tone,
+        summary, description, prerequisites, learning_outcomes_json, instructor_id,
+        status, is_featured, sort_order, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insertModule = db.prepare(`
+      INSERT INTO course_modules (course_id, title, description, sort_order)
+      VALUES (?, ?, ?, ?)
+    `);
+    const insertLesson = db.prepare(`
+      INSERT INTO course_lessons (module_id, title, lesson_type, duration_minutes, content_text, media_url, is_free_preview, sort_order)
+      VALUES (?, ?, ?, ?, ?, '', ?, ?)
+    `);
+    const insertBatch = db.prepare(`
+      INSERT INTO course_batches (course_id, batch_name, start_date, end_date, schedule_text, timezone, seat_limit, status)
+      VALUES (?, ?, ?, ?, ?, 'IST', ?, ?)
+    `);
+
+    for (const c of COURSES) {
+      const slug = slugifyCourse(c.title);
+      const preset = presetForCat(c.category);
+      const isFeatured = c.number === 18 || c.number === 3 || c.number === 10 ? 1 : 0;
+      const mode = c.number === 2 || c.number === 17 ? "In-Person" : c.number % 2 === 0 ? "Online" : "Hybrid";
+      const level = c.number === 2 || c.number === 4 ? "Intermediate" : c.number === 18 || c.number === 3 ? "All Levels" : "Beginner";
+      const weeks = c.number === 18 ? 12 : c.number === 3 ? 10 : c.number === 2 ? 8 : 6;
+      const fee = c.number === 21 ? 0 : 90 + (c.number % 6) * 30;
+      const seats = c.number === 2 ? 15 : 25;
+
+      const res = insertCourse.run(
+        c.number,
+        slug,
+        c.title,
+        c.category,
+        level,
+        mode,
+        weeks,
+        weeks * 4,
+        fee,
+        c.number === 20 ? 0 : 1,
+        seats,
+        preset.url,
+        preset.tone,
+        c.summary,
+        `${c.summary} Structured for both self-study learners and guided cohorts in the YogaNature holistic curriculum.`,
+        "No prior clinical training required. Open to dedicated learners.",
+        JSON.stringify([
+          `Understand core principles of ${c.title}`,
+          "Build safe daily home routines and preventive habits",
+          "Apply classical holistic frameworks responsibly",
+        ]),
+        byCatInstructor(c.category),
+        "published",
+        isFeatured,
+        c.number,
+        now
+      );
+
+      const courseId = Number(res.lastInsertRowid);
+      const mod1 = insertModule.run(
+        courseId,
+        `Module 1: Foundations of ${c.title}`,
+        "Core theory, safety guidelines, and daily routine integration.",
+        1
+      );
+      const mod1Id = Number(mod1.lastInsertRowid);
+      insertLesson.run(mod1Id, "Orientation & Core Principles", "Video", 22, c.summary, 1, 1);
+      insertLesson.run(mod1Id, "Daily Practice & Self-Assessment", "Reading", 15, "Guided reflection worksheet.", 0, 2);
+
+      const mod2 = insertModule.run(
+        courseId,
+        "Module 2: Practical Application",
+        "Case studies, guided exercises, and Q&A.",
+        2
+      );
+      const mod2Id = Number(mod2.lastInsertRowid);
+      insertLesson.run(mod2Id, "Guided Practicum Session", "Practice", 30, "Step-by-step guided session.", 0, 1);
+
+      insertBatch.run(
+        courseId,
+        "Jan 2027 Cohort",
+        "2027-01-12",
+        "2027-02-28",
+        "Sat & Sun • 8:00 AM IST",
+        seats,
+        "open"
+      );
+    }
+  }
+
+  // 3. Seed Sample Enrollments
+  const enrollCount = db.prepare("SELECT COUNT(*) as count FROM course_enrollments").get() as
+    | { count: number }
+    | undefined;
+  if (!enrollCount || enrollCount.count === 0) {
+    const yogaCourse = db.prepare("SELECT id FROM courses WHERE course_number = 18").get() as { id: number } | undefined;
+    const ayurCourse = db.prepare("SELECT id FROM courses WHERE course_number = 3").get() as { id: number } | undefined;
+    const nutrCourse = db.prepare("SELECT id FROM courses WHERE course_number = 1").get() as { id: number } | undefined;
+    const panchaCourse = db.prepare("SELECT id FROM courses WHERE course_number = 2").get() as { id: number } | undefined;
+
+    const getBatchId = (courseId: number | undefined) => {
+      if (!courseId) return null;
+      const row = db.prepare("SELECT id FROM course_batches WHERE course_id = ? LIMIT 1").get(courseId) as { id: number } | undefined;
+      return row?.id ?? null;
+    };
+
+    const insertEnroll = db.prepare(`
+      INSERT INTO course_enrollments (
+        course_id, batch_id, student_name, student_email, phone,
+        enrollment_status, payment_status, payment_reference, admin_notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    if (yogaCourse) {
+      insertEnroll.run(
+        yogaCourse.id,
+        getBatchId(yogaCourse.id),
+        "Ananya Kulkarni",
+        "ananya.k@example.org",
+        "+91 98201 11223",
+        "confirmed",
+        "paid",
+        "TXN-YN-2026-01",
+        "Morning batch confirmed.",
+        "2026-12-01T09:15:00.000Z"
+      );
+    }
+    if (ayurCourse) {
+      insertEnroll.run(
+        ayurCourse.id,
+        getBatchId(ayurCourse.id),
+        "Marcus Vance",
+        "marcus.v@example.org",
+        "+1 415 555 0194",
+        "pending_payment",
+        "unpaid",
+        "",
+        "Sent bank/UPI invoice.",
+        "2026-12-02T14:20:00.000Z"
+      );
+    }
+    if (nutrCourse) {
+      insertEnroll.run(
+        nutrCourse.id,
+        getBatchId(nutrCourse.id),
+        "Sonal Patel",
+        "sonal.p@example.org",
+        "",
+        "inquiry",
+        "unpaid",
+        "",
+        "Asked if recordings are included.",
+        "2026-12-03T11:45:00.000Z"
+      );
+    }
+    if (panchaCourse) {
+      insertEnroll.run(
+        panchaCourse.id,
+        getBatchId(panchaCourse.id),
+        "Janice Cleary",
+        "casanandayoga@earthlink.net",
+        "",
+        "completed",
+        "paid",
+        "TXN-YN-2026-00",
+        "Completed retreat practicum.",
+        "2026-11-15T16:00:00.000Z"
+      );
+    }
+  }
+
+  // 4. Seed Gallery & Products Media Items
+  const mediaCount = db.prepare("SELECT COUNT(*) as count FROM media_items").get() as
+    | { count: number }
+    | undefined;
+  if (!mediaCount || mediaCount.count === 0) {
+    const insertMedia = db.prepare(`
+      INSERT INTO media_items (
+        kind, legacy_id, sno, title, category_or_tagline, description, highlights_json,
+        image_url, gradient, is_published, sort_order, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+    `);
+
+    GALLERY_ITEMS.forEach((g, idx) => {
+      const preset = COVER_PRESETS[idx % COVER_PRESETS.length];
+      insertMedia.run(
+        "gallery",
+        null,
+        48,
+        g.title,
+        g.category,
+        g.caption,
+        "[]",
+        preset.url,
+        g.gradient,
+        idx + 1,
+        now
+      );
+    });
+
+    PRODUCTS.forEach((p, idx) => {
+      const preset = COVER_PRESETS[(idx + 1) % COVER_PRESETS.length];
+      insertMedia.run(
+        "product",
+        p.id,
+        p.sno,
+        p.name,
+        p.tagline,
+        p.description,
+        JSON.stringify(p.highlights),
+        preset.url,
+        "from-amber-500/30 to-stone-900",
+        idx + 1,
+        now
+      );
+    });
   }
 }

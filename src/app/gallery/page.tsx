@@ -1,5 +1,11 @@
-import { MaskedTextReveal } from "@/components/animations/MaskedTextReveal";
+import { Suspense } from "react";
+import { getPublishedGallery } from "@/lib/media";
 import { GalleryLightboxClient } from "@/components/features/GalleryLightboxClient";
+
+async function GalleryGrid() {
+  const items = await getPublishedGallery();
+  return <GalleryLightboxClient items={items} />;
+}
 
 export default function GalleryPage() {
   return (
@@ -8,16 +14,23 @@ export default function GalleryPage() {
         <p className="font-mono text-xs tracking-widest text-amber-300 uppercase">
           Visual Archive • sno=48
         </p>
-        <MaskedTextReveal
-          lines={["Photo Gallery"]}
-          lineClassName="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl"
-        />
+        <h1 className="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl">
+          Photo Gallery
+        </h1>
         <p className="mt-3 max-w-2xl text-sm text-stone-300">
           Snapshots of holistic therapies, yoga mornings, herbal preparations, and community camps. Click any card to inspect.
         </p>
       </div>
 
-      <GalleryLightboxClient />
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-sm text-stone-400">
+            Loading gallery...
+          </div>
+        }
+      >
+        <GalleryGrid />
+      </Suspense>
     </div>
   );
 }

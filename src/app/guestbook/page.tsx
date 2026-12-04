@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { getDb } from "@/lib/db";
 import { GuestbookClient, type GuestbookEntry } from "@/components/features/GuestbookClient";
-import { MaskedTextReveal } from "@/components/animations/MaskedTextReveal";
 
 const PAGE_SIZE = 4;
 
@@ -28,7 +27,14 @@ async function GuestbookFeed({
     .prepare(
       "SELECT id, name, email, comment, created_at FROM guestbook_entries ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
     )
-    .all(PAGE_SIZE, offset) as unknown as GuestbookEntry[];
+    .all(PAGE_SIZE, offset)
+    .map((r) => ({
+      id: Number(r.id),
+      name: String(r.name),
+      email: String(r.email),
+      comment: String(r.comment),
+      created_at: String(r.created_at),
+    })) satisfies GuestbookEntry[];
 
   return (
     <GuestbookClient
@@ -51,10 +57,9 @@ export default function GuestbookPage({
         <p className="font-mono text-xs tracking-widest text-amber-300 uppercase">
           Community Board • yogaguest
         </p>
-        <MaskedTextReveal
-          lines={["Public Guestbook"]}
-          lineClassName="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl"
-        />
+        <h1 className="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl">
+          Public Guestbook
+        </h1>
         <p className="mt-3 max-w-2xl text-sm text-stone-300">
           Visitor notes, reflections, and messages preserved from the original YogaNature community—alongside new posts stored in SQLite.
         </p>

@@ -1,5 +1,11 @@
-import { MaskedTextReveal } from "@/components/animations/MaskedTextReveal";
+import { Suspense } from "react";
+import { getPublishedCourses } from "@/lib/courses";
 import { CoursesFilterClient } from "@/components/features/CoursesFilterClient";
+
+async function CoursesCatalog() {
+  const courses = await getPublishedCourses();
+  return <CoursesFilterClient courses={courses} />;
+}
 
 export default function CoursesPage() {
   return (
@@ -8,16 +14,23 @@ export default function CoursesPage() {
         <p className="font-mono text-xs tracking-widest text-amber-300 uppercase">
           Training Tracks • sno=27
         </p>
-        <MaskedTextReveal
-          lines={["21 Holistic Living Courses"]}
-          lineClassName="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl"
-        />
+        <h1 className="mt-2 font-serif text-3xl font-semibold text-amber-50 sm:text-5xl">
+          Holistic Living Courses
+        </h1>
         <p className="mt-3 max-w-2xl text-sm text-stone-300">
-          All 21 courses offered on the original YogaNature.net curriculum—from Ayurveda and Panchakarma to Yoga, Mud Therapy, Tabla Playing, and Indian Cooking.
+          Structured YogaNature.net holistic courses—from Ayurveda and Panchakarma to Yoga, Mud Therapy, Tabla Playing, and Indian Cooking.
         </p>
       </div>
 
-      <CoursesFilterClient />
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-sm text-stone-400">
+            Loading courses...
+          </div>
+        }
+      >
+        <CoursesCatalog />
+      </Suspense>
     </div>
   );
 }

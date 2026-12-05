@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "./db";
 
 export interface ArticleSection {
@@ -15,8 +15,10 @@ export interface ArticleRecord {
   categoryLabel: string;
   excerpt: string;
   themeAccent: string;
+  coverImageUrl: string;
   sections: ArticleSection[];
   sortOrder: number;
+  isPublished: boolean;
   updatedAt: string;
 }
 
@@ -30,8 +32,10 @@ function mapRow(row: Record<string, unknown>): ArticleRecord {
     categoryLabel: String(row.category_label),
     excerpt: String(row.excerpt),
     themeAccent: String(row.theme_accent),
+    coverImageUrl: String(row.cover_image_url ?? ""),
     sections: JSON.parse(String(row.content_json)) as ArticleSection[],
     sortOrder: Number(row.sort_order),
+    isPublished: Number(row.is_published ?? 1) === 1,
     updatedAt: String(row.updated_at),
   };
 }
@@ -53,6 +57,7 @@ const SPECIAL_SNO_ROUTES: Record<number, string> = {
 export async function getAllArticles(): Promise<ArticleRecord[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag("articles");
   const db = getDb();
   const rows = db
     .prepare("SELECT * FROM articles WHERE is_published = 1 ORDER BY sort_order ASC")
@@ -60,9 +65,18 @@ export async function getAllArticles(): Promise<ArticleRecord[]> {
   return rows.map(mapRow);
 }
 
+export function getAllArticlesForAdmin(): ArticleRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM articles ORDER BY sort_order ASC, sno ASC")
+    .all();
+  return rows.map(mapRow);
+}
+
 export async function getArticleBySlug(slug: string): Promise<ArticleRecord | null> {
   "use cache";
   cacheLife("hours");
+  cacheTag("articles");
   const db = getDb();
   const row = db
     .prepare("SELECT * FROM articles WHERE slug = ? AND is_published = 1")
@@ -76,6 +90,7 @@ export async function getArticleFamily(article: ArticleRecord): Promise<{
 }> {
   "use cache";
   cacheLife("hours");
+  cacheTag("articles");
   const db = getDb();
   const rootSno = article.parentSno ?? article.sno;
 

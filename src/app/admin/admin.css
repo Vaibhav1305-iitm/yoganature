@@ -1,0 +1,166 @@
+.yn-admin[data-theme="light"] {
+  --yn-bg: #f6f7f8;
+  --yn-surface: #ffffff;
+  --yn-surface-2: #f1f3f5;
+  --yn-surface-glass: rgba(255, 255, 255, 0.82);
+  --yn-sheet-glass: rgba(255, 255, 255, 0.94);
+  --yn-border: rgba(15, 23, 42, 0.09);
+  --yn-border-strong: rgba(15, 23, 42, 0.16);
+  --yn-text: #0f172a;
+  --yn-text-2: #475569;
+  --yn-text-3: #64748b;
+  --yn-btn-primary-bg: #0f172a;
+  --yn-btn-primary-text: #ffffff;
+  --yn-nav-active: rgba(15, 23, 42, 0.07);
+  --yn-nav-hover: rgba(15, 23, 42, 0.04);
+  --yn-chip-bg: rgba(15, 23, 42, 0.06);
+  --yn-chip-active-bg: #0f172a;
+  --yn-chip-active-text: #ffffff;
+  --yn-ok-bg: #ecfdf5;
+  --yn-ok-text: #065f46;
+  --yn-warn-bg: #fffbeb;
+  --yn-warn-text: #92400e;
+  --yn-bad-bg: #fef2f2;
+  --yn-bad-text: #991b1b;
+  --yn-switch-on: #15803d;
+  --yn-switch-off: #cbd5e1;
+  --yn-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --yn-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+}
+
+.yn-admin[data-theme="dark"] {
+  --yn-bg: #0f0f0f;
+  --yn-surface: #181818;
+  --yn-surface-2: #212121;
+  --yn-surface-glass: rgba(15, 15, 15, 0.80);
+  --yn-sheet-glass: rgba(24, 24, 24, 0.95);
+  --yn-border: rgba(255, 255, 255, 0.10);
+  --yn-border-strong: rgba(255, 255, 255, 0.18);
+  --yn-text: #f1f1f1;
+  --yn-text-2: #aaaaaa;
+  --yn-text-3: #888888;
+  --yn-btn-primary-bg: #f1f1f1;
+  --yn-btn-primary-text: #0f0f0f;
+  --yn-nav-active: rgba(255, 255, 255, 0.10);
+  --yn-nav-hover: rgba(255, 255, 255, 0.06);
+  --yn-chip-bg: rgba(255, 255, 255, 0.08);
+  --yn-chip-active-bg: #f1f1f1;
+  --yn-chip-active-text: #0f0f0f;
+  --yn-ok-bg: rgba(16, 185, 129, 0.14);
+  --yn-ok-text: #6ee7b7;
+  --yn-warn-bg: rgba(245, 158, 11, 0.14);
+  --yn-warn-text: #fcd34d;
+  --yn-bad-bg: rgba(239, 68, 68, 0.14);
+  --yn-bad-text: #fca5a5;
+  --yn-switch-on: #22c55e;
+  --yn-switch-off: #3f3f46;
+  --yn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --yn-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.yn-admin {
+  background-color: var(--yn-bg);
+  color: var(--yn-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+}
+
+.yn-frosted-bar {
+  background-color: var(--yn-surface-glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-color: var(--yn-border);
+}
+
+.yn-frosted-sheet {
+  background-color: var(--yn-sheet-glass);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border-color: var(--yn-border);
+  box-shadow: var(--yn-shadow-lg);
+}
+
+.yn-panel {
+  background-color: var(--yn-surface);
+  border: 1px solid var(--yn-border);
+  border-radius: 14px;
+  box-shadow: var(--yn-shadow-sm);
+}
+
+.yn-field {
+  background-color: var(--yn-surface);
+  border: 1px solid var(--yn-border-strong);
+  color: var(--yn-text);
+  border-radius: 10px;
+  transition: border-color 140ms ease;
+}
+
+.yn-field:focus {
+  outline: none;
+  border-color: var(--yn-text);
+}
+
+.yn-nav-btn {
+  border-radius: 10px;
+  transition: background-color 120ms ease;
+}
+
+.yn-nav-btn[data-active="true"] {
+  background-color: var(--yn-nav-active);
+  font-weight: 600;
+  color: var(--yn-text);
+}
+
+.yn-nav-btn[data-active="false"] {
+  color: var(--yn-text-2);
+}
+
+.yn-nav-btn[data-active="false"]:hover {
+  background-color: var(--yn-nav-hover);
+  color: var(--yn-text);
+}
+
+.yn-icon-btn {
+  border-radius: 9999px;
+  transition: background-color 120ms ease;
+}
+
+.yn-icon-btn:hover {
+  background-color: var(--yn-nav-hover);
+}
+
+.yn-toggle {
+  width: 38px;
+  height: 22px;
+  border-radius: 9999px;
+  position: relative;
+  transition: background-color 160ms ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.yn-toggle[data-checked="true"] {
+  background-color: var(--yn-switch-on);
+}
+
+.yn-toggle[data-checked="false"] {
+  background-color: var(--yn-switch-off);
+}
+
+.yn-toggle-knob {
+  position: absolute;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: left 160ms ease;
+}
+
+.yn-toggle[data-checked="true"] .yn-toggle-knob {
+  left: 18px;
+}
+
+.yn-toggle[data-checked="false"] .yn-toggle-knob {
+  left: 2px;
+}

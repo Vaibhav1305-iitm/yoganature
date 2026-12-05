@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ChevronRight, BookOpen } from "lucide-react";
 import {
   getAllArticles,
@@ -7,40 +8,35 @@ import {
   getArticleFamily,
 } from "@/lib/articles";
 import { ArticleActions } from "@/components/features/ArticleActions";
-import { MaskedTextReveal } from "@/components/animations/MaskedTextReveal";
 
 export async function generateStaticParams() {
   const articles = await getAllArticles();
   return articles.map((a) => ({ slug: a.slug }));
 }
 
-const TOP_CATEGORIES = [
-  { label: "Yoga", slug: "yoga" },
-  { label: "Ayurveda", slug: "ayurveda" },
-  { label: "Naturopathy", slug: "naturopathy" },
-  { label: "Homeopathy", slug: "homeopathy" },
-  { label: "Other Therapies", slug: "other-therapies" },
-  { label: "Research", slug: "research" },
-  { label: "About Us", slug: "about-us" },
-  { label: "Events", slug: "events" },
-];
-
-export default async function TopicArticlePage({
+async function TopicArticleContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const [article, allArticles] = await Promise.all([
+    getArticleBySlug(slug),
+    getAllArticles(),
+  ]);
   if (!article) notFound();
 
   const { parent, siblingsAndChildren } = await getArticleFamily(article);
 
+  const topCategories = allArticles
+    .filter((a) => a.parentSno === null && a.slug !== "disclaimer")
+    .map((a) => ({ label: a.categoryLabel, slug: a.slug }));
+
   return (
     <div className="mx-auto max-w-7xl px-4 pt-24 pb-16 sm:px-8 print:pt-4">
-      {/* Top Category Strip (replaces yoga_top1..4 image maps) */}
+      {/* Top Category Strip (dynamically synced with published top-level topics) */}
       <div className="mb-8 flex flex-wrap gap-2 print:hidden">
-        {TOP_CATEGORIES.map((cat) => {
+        {topCategories.map((cat) => {
           const isActive =
             cat.slug === article.slug || cat.slug === parent?.slug;
           return (
@@ -124,7 +120,7 @@ export default async function TopicArticlePage({
           </nav>
         </aside>
 
-        {/* Center Column: Breadcrumb & Article Body */}
+        {/* Center Column: Breadcrumb, Cover Banner & Article Body */}
         <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-10 lg:col-span-7 print:border-0 print:bg-white print:p-0">
           {/* Breadcrumb */}
           <div className="mb-4 flex flex-wrap items-center gap-1.5 font-mono text-xs text-amber-300 print:text-amber-700">
@@ -143,10 +139,21 @@ export default async function TopicArticlePage({
             <span>{article.categoryLabel}</span>
           </div>
 
-          <MaskedTextReveal
-            lines={[article.title]}
-            lineClassName="font-serif text-2xl font-semibold leading-tight text-amber-50 sm:text-4xl print:text-black"
-          />
+          {article.coverImageUrl && (
+            <div
+              className="mb-6 h-48 w-full overflow-hidden rounded-2xl border border-white/15 sm:h-60 print:hidden"
+              style={{
+                backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.12), rgba(8,7,13,0.45)), url("${article.coverImageUrl}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+              aria-label={article.title}
+            />
+          )}
+
+          <h1 className="font-serif text-2xl font-semibold leading-tight text-amber-50 sm:text-4xl print:text-black">
+            {article.title}
+          </h1>
 
           <p className="mt-4 text-base leading-relaxed text-stone-300 print:text-stone-700">
             {article.excerpt}
@@ -201,5 +208,23 @@ export default async function TopicArticlePage({
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function TopicArticlePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 pt-32 pb-20 text-sm text-stone-400">
+          Loading holistic article...
+        </div>
+      }
+    >
+      <TopicArticleContent params={params} />
+    </Suspense>
   );
 }
